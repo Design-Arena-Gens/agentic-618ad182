@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ocean Wave Simulation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: "Quicksand", system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        height: 100%;
+        background: radial-gradient(120% 120% at 50% 100%, #061a25 0%, #02080c 70%);
+        color: rgba(255, 255, 255, 0.85);
+        overflow: hidden;
+      }
+      main {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        align-items: stretch;
+        justify-content: stretch;
+      }
+      #scene-container {
+        flex: 1;
+        position: relative;
+      }
+      #wave-canvas {
+        position: absolute;
+        inset: 0;
+      }
+      .controls {
+        position: absolute;
+        top: 2rem;
+        right: 2rem;
+        width: min(320px, 28vw);
+        padding: 1.5rem;
+        border-radius: 18px;
+        background: rgba(4, 16, 26, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(14px);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+        z-index: 10;
+      }
+      .controls h1 {
+        margin: 0 0 0.75rem;
+        font-weight: 600;
+        font-size: 1.2rem;
+        color: rgba(255, 255, 255, 0.95);
+        letter-spacing: 0.04em;
+      }
+      .controls p {
+        margin: 0 0 1.25rem;
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.6);
+      }
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-bottom: 1.2rem;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.85rem;
+        letter-spacing: 0.03em;
+        color: rgba(255, 255, 255, 0.75);
+      }
+      .value {
+        font-variant-numeric: tabular-nums;
+        color: rgba(255, 255, 255, 0.85);
+      }
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        outline: none;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #48c6ef 0%, #6f86d6 100%);
+        box-shadow: 0 6px 16px rgba(72, 198, 239, 0.4);
+        transition: transform 0.2s ease;
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #48c6ef 0%, #6f86d6 100%);
+        box-shadow: 0 6px 16px rgba(72, 198, 239, 0.4);
+        border: none;
+      }
+      input[type="range"]::-webkit-slider-thumb:active {
+        transform: scale(1.15);
+      }
+      .glow {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(140px);
+        opacity: 0.18;
+        pointer-events: none;
+      }
+      .glow.glow-1 {
+        width: 45vw;
+        height: 45vw;
+        top: 25%;
+        left: -12%;
+        background: radial-gradient(circle, rgba(41, 153, 222, 0.8), transparent 65%);
+      }
+      .glow.glow-2 {
+        width: 40vw;
+        height: 40vw;
+        bottom: -25%;
+        right: -10%;
+        background: radial-gradient(circle, rgba(62, 205, 195, 0.7), transparent 70%);
+      }
+      @media (max-width: 800px) {
+        .controls {
+          position: static;
+          width: calc(100% - 2rem);
+          margin: 1rem;
+        }
+        main {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="glow glow-1"></div>
+      <div class="glow glow-2"></div>
+      <section id="scene-container">
+        <canvas id="wave-canvas"></canvas>
+      </section>
+      <aside class="controls">
+        <h1>Ocean Wave Simulation</h1>
+        <p>Adjust environmental factors to explore calming ocean dynamics.</p>
+        <div class="control-group">
+          <label for="wind">
+            Wind Speed
+            <span class="value" id="wind-value">1.2</span>
+          </label>
+          <input
+            id="wind"
+            type="range"
+            min="0.2"
+            max="3.5"
+            step="0.1"
+            value="1.2"
+          />
+        </div>
+        <div class="control-group">
+          <label for="height">
+            Wave Height
+            <span class="value" id="height-value">0.4</span>
+          </label>
+          <input
+            id="height"
+            type="range"
+            min="0.1"
+            max="1.4"
+            step="0.05"
+            value="0.4"
+          />
+        </div>
+        <div class="control-group">
+          <label for="lighting">
+            Lighting
+            <span class="value" id="lighting-value">1.0</span>
+          </label>
+          <input
+            id="lighting"
+            type="range"
+            min="0.4"
+            max="2.0"
+            step="0.1"
+            value="1.0"
+          />
+        </div>
+      </aside>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+    <script>
+      const canvas = document.getElementById("wave-canvas");
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: true,
+      });
+      renderer.setPixelRatio(window.devicePixelRatio || 1);
+      renderer.setClearColor(0x021018, 0.95);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
+      camera.position.set(-12, 9, 16);
+      camera.lookAt(0, 0, 0);
+
+      const hemiLight = new THREE.HemisphereLight(0x1b4b61, 0x041018, 0.55);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0x96d9ff, 1.0);
+      dirLight.position.set(6, 8, 2);
+      scene.add(dirLight);
+
+      const uniforms = {
+        uTime: { value: 0 },
+        uWindSpeed: { value: 1.2 },
+        uWaveHeight: { value: 0.4 },
+        uLightIntensity: { value: 1.0 },
+      };
+
+      const vertexShader = `
+        uniform float uTime;
+        uniform float uWindSpeed;
+        uniform float uWaveHeight;
+        
+        varying vec3 vNormal;
+        varying vec3 vWorldPos;
+        varying float vHeight;
+        
+        float waveLayer(vec2 p, float scale, float speed, float phase) {
+          vec2 dir = vec2(cos(phase), sin(phase));
+          float wave = sin(dot(p * scale, dir) + uTime * speed * uWindSpeed);
+          return wave;
+        }
+        
+        float getWaves(vec2 p) {
+          float wave = 0.0;
+          wave += waveLayer(p, 0.75, 0.8, 1.3);
+          wave += waveLayer(p, 1.25, 1.2, 2.8);
+          wave += waveLayer(p, 0.45, 0.6, 4.7);
+          wave += waveLayer(p, 1.85, 1.6, 0.2);
+          wave += waveLayer(p, 0.95, 0.9, 5.4) * 0.7;
+          return wave / 4.2;
+        }
+        
+        void main() {
+          vec3 transformed = position;
+          vec2 p = transformed.xz * 0.25;
+          float height = getWaves(p) * uWaveHeight * 2.4;
+          transformed.y += height;
+          
+          float eps = 0.2;
+          float heightX = getWaves((transformed.xz + vec2(eps, 0.0)) * 0.25) * uWaveHeight * 2.4;
+          float heightZ = getWaves((transformed.xz + vec2(0.0, eps)) * 0.25) * uWaveHeight * 2.4;
+          
+          vec3 tangentX = normalize(vec3(2.0 * eps, heightX - height, 0.0));
+          vec3 tangentZ = normalize(vec3(0.0, heightZ - height, 2.0 * eps));
+          vec3 normal = normalize(cross(tangentZ, tangentX));
+          
+          vNormal = normalize(normalMatrix * normal);
+          vec4 worldPosition = modelMatrix * vec4(transformed, 1.0);
+          vWorldPos = worldPosition.xyz;
+          vHeight = height;
+          
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
+        }
+      `;
+
+      const fragmentShader = `
+        uniform float uLightIntensity;
+        varying vec3 vNormal;
+        varying vec3 vWorldPos;
+        varying float vHeight;
+        uniform vec3 cameraPosition;
+        
+        void main() {
+          vec3 lightDir = normalize(vec3(0.4, 1.0, 0.25));
+          vec3 normal = normalize(vNormal);
+          float diffuse = max(dot(normal, lightDir), 0.0);
+          vec3 viewDir = normalize(cameraPosition - vWorldPos);
+          vec3 halfDir = normalize(lightDir + viewDir);
+          float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
+          
+          float specular = pow(max(dot(normal, halfDir), 0.0), 80.0) * uLightIntensity * 0.5;
+          float highlight = pow(diffuse, 2.0) * uLightIntensity * 0.65;
+          
+          vec3 deepColor = vec3(0.02, 0.24, 0.36);
+          vec3 midColor = vec3(0.05, 0.45, 0.69);
+          vec3 foamColor = vec3(0.85, 0.97, 1.0);
+          
+          float calmBlend = smoothstep(-0.5, 1.5, vHeight);
+          vec3 base = mix(deepColor, midColor, calmBlend + diffuse * 0.2);
+          float foam = smoothstep(0.45, 0.9, diffuse + vHeight * 0.25);
+          
+          vec3 color = base;
+          color = mix(color, foamColor, foam * 0.3);
+          color += (specular + highlight) * vec3(0.65, 0.8, 1.0);
+          color += fresnel * 0.3;
+          
+          gl_FragColor = vec4(color, 1.0);
+        }
+      `;
+
+      const geometry = new THREE.PlaneGeometry(120, 120, 256, 256);
+      geometry.rotateX(-Math.PI / 2);
+
+      const material = new THREE.ShaderMaterial({
+        vertexShader,
+        fragmentShader,
+        uniforms,
+        transparent: false,
+      });
+
+      const ocean = new THREE.Mesh(geometry, material);
+      ocean.position.y = -1.5;
+      scene.add(ocean);
+
+      const fogColor = new THREE.Color("#051821");
+      scene.fog = new THREE.Fog(fogColor, 30, 140);
+
+      function resizeRenderer() {
+        const { clientWidth, clientHeight } = canvas.parentElement;
+        renderer.setSize(clientWidth, clientHeight, false);
+        camera.aspect = clientWidth / clientHeight;
+        camera.updateProjectionMatrix();
+      }
+
+      window.addEventListener("resize", resizeRenderer);
+      resizeRenderer();
+
+      const windInput = document.getElementById("wind");
+      const waveInput = document.getElementById("height");
+      const lightingInput = document.getElementById("lighting");
+      const windValue = document.getElementById("wind-value");
+      const heightValue = document.getElementById("height-value");
+      const lightingValue = document.getElementById("lighting-value");
+
+      function syncLabel(el, value) {
+        el.textContent = Number(value).toFixed(1);
+      }
+
+      windInput.addEventListener("input", (event) => {
+        const value = parseFloat(event.target.value);
+        uniforms.uWindSpeed.value = value;
+        syncLabel(windValue, value);
+      });
+
+      waveInput.addEventListener("input", (event) => {
+        const value = parseFloat(event.target.value);
+        uniforms.uWaveHeight.value = value;
+        syncLabel(heightValue, value);
+      });
+
+      lightingInput.addEventListener("input", (event) => {
+        const value = parseFloat(event.target.value);
+        uniforms.uLightIntensity.value = value;
+        dirLight.intensity = value;
+        hemiLight.intensity = 0.4 + value * 0.2;
+        syncLabel(lightingValue, value);
+      });
+
+      syncLabel(windValue, windInput.value);
+      syncLabel(heightValue, waveInput.value);
+      syncLabel(lightingValue, lightingInput.value);
+
+      const targetRotation = new THREE.Vector2(-0.15, 0.25);
+      const currentRotation = targetRotation.clone();
+      const tempVec = new THREE.Vector2();
+
+      canvas.addEventListener("pointermove", (event) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        const y = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+        tempVec.set(y * 0.2, -x * 0.4);
+        targetRotation.lerp(tempVec, 0.05);
+      });
+
+      let lastTime = performance.now();
+      function animate() {
+        const now = performance.now();
+        const delta = (now - lastTime) / 1000;
+        lastTime = now;
+
+        uniforms.uTime.value += delta;
+
+        currentRotation.lerp(targetRotation, 0.03);
+        camera.position.x = Math.sin(currentRotation.y) * 16;
+        camera.position.z = Math.cos(currentRotation.y) * 16;
+        camera.position.y = 7 + currentRotation.x * 8;
+        camera.lookAt(0, -1.1, 0);
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+      animate();
+    </script>
+  </body>
+</html>
